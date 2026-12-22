@@ -90,6 +90,20 @@ pio run -d firmware -e s3box_lite -t upload --upload-port /dev/ttyACM0
 pio run -d firmware -e s3box3 -t upload --upload-port /dev/ttyACM0
 ```
 
+### Prebuilt binaries
+
+Each [release](https://github.com/ALENOC/Clawdbox/releases) has two files per board (`s3box`, `s3box_lite`, `s3box3`). Flash them with [esptool](https://docs.espressif.com/projects/esptool/):
+
+```bash
+# Update: keeps WiFi settings and tokens
+esptool --chip esp32s3 --port /dev/ttyACM0 write-flash 0x10000 clawdbox-<version>-<board>-update.bin
+
+# First install: erases WiFi settings and tokens
+esptool --chip esp32s3 --port /dev/ttyACM0 write-flash 0x0 clawdbox-<version>-<board>-factory.bin
+```
+
+With esptool 4 or older, the command is `esptool.py ... write_flash`.
+
 ---
 
 ## First-boot setup
@@ -171,12 +185,18 @@ WiFi with direct API polling sidesteps all of that. The only trade-off is that W
 
 All HTTPS connections verify against root CA certificates in `firmware/src/anthropic_ca.h`. This file is **auto-generated at build time** by `firmware/tools/fetch_ca.py` - you never edit it by hand.
 
-| Endpoint | Root CA |
-|----------|---------|
-| `api.anthropic.com` | GlobalSign Root CA (via GTS Root R4) |
-| `console.anthropic.com` | ISRG Root X1 (Let's Encrypt) |
+These roots are always included, from `firmware/tools/baseline_roots.pem`:
 
-The pre-build script follows the AIA chain from each endpoint to locate the correct root CA, downloads it, verifies the fingerprint, and writes the PEM bundle before compilation. If Anthropic rotates their CA, rebuilding with network access picks up the new cert automatically.
+| Root CA | Expires | Covers |
+|---------|---------|--------|
+| GlobalSign Root CA | 2028-01-28 | `api.anthropic.com`, current chain |
+| GTS Root R4 | 2036-06-22 | `api.anthropic.com`, if the GlobalSign cross-signature is dropped |
+| ISRG Root X1 | 2035-06-04 | `console.anthropic.com`, current chain |
+| ISRG Root X2 | 2040-09-17 | `console.anthropic.com`, if the X1 cross-signature is dropped |
+
+The pre-build script also follows the chain from each endpoint and adds its root CA when the baseline does not have it. If an endpoint moves to a root outside this list, rebuild with network access and flash again.
+
+Connections use TLS 1.2, with P-256 and P-384 certificates supported. TLS 1.3 is not enabled in the prebuilt ESP32 Arduino libraries this project uses.
 
 ---
 
