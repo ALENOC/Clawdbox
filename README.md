@@ -196,7 +196,9 @@ These roots are always included, from `firmware/tools/baseline_roots.pem`:
 
 The pre-build script also follows the chain from each endpoint and adds its root CA when the baseline does not have it. If an endpoint moves to a root outside this list, rebuild with network access and flash again.
 
-Connections use TLS 1.2, with P-256 and P-384 certificates supported. TLS 1.3 is not enabled in the prebuilt ESP32 Arduino libraries this project uses.
+Connections use TLS 1.3 when the server supports it and TLS 1.2 otherwise, with P-256 and P-384 certificates supported.
+
+The prebuilt ESP32 Arduino libraries ship with TLS 1.3 disabled, so `custom_sdkconfig` in `firmware/platformio.ini` turns it on. PlatformIO then rebuilds those libraries from source: the first build downloads ESP-IDF and is much slower than the next ones. `firmware/tools/tls13_libs.py` completes that rebuild and stops the build if TLS 1.3 support is missing.
 
 ---
 

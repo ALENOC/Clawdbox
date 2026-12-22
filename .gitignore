@@ -2,6 +2,15 @@
 firmware/.pio/
 firmware/.vscode/
 
+# Files the platform generates when it rebuilds the SDK libraries
+firmware/.dummy/
+firmware/managed_components/
+firmware/CMakeLists.txt
+firmware/dependencies.lock
+firmware/sdkconfig.*
+firmware/src/CMakeLists.txt
+firmware/src/idf_component.yml
+
 # OS
 .DS_Store
 
